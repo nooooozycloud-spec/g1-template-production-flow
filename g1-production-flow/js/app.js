@@ -48,3 +48,35 @@ document.querySelector('.storage-info').addEventListener('click', () => {
 document.querySelector('.step-nav a[href="#adjust"]').addEventListener('click', () => {
   document.getElementById('adjust').open = true;
 });
+const updateDate = document.querySelector('.document-updated time');
+
+async function showLatestUpdate() {
+  const publishedHost = 'nooooozycloud-spec.github.io';
+  if (!updateDate || location.hostname !== publishedHost) return;
+
+  const commits = new URL('https://api.github.com/repos/nooooozycloud-spec/g1-template-production-flow/commits');
+  commits.search = new URLSearchParams({ sha: 'main', path: 'g1-production-flow', per_page: '1' });
+
+  try {
+    const response = await fetch(commits);
+    if (!response.ok) return;
+
+    const [latest] = await response.json();
+    const instant = new Date(latest?.commit?.committer?.date);
+    if (!Number.isFinite(instant.getTime())) return;
+
+    const formatter = new Intl.DateTimeFormat('ja-JP', {
+      timeZone: 'Asia/Tokyo',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    });
+    const parts = Object.fromEntries(formatter.formatToParts(instant).map(({ type, value }) => [type, value]));
+    updateDate.dateTime = [parts.year, parts.month, parts.day].join('-');
+    updateDate.textContent = [parts.year, parts.month, parts.day].join('/');
+  } catch {
+    // Keep the update date recorded in the HTML when GitHub is unavailable.
+  }
+}
+
+showLatestUpdate();
